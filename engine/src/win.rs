@@ -331,7 +331,8 @@ pub fn run() {
         }
 
         let hinst = GetModuleHandleW(null());
-        for (class, proc_) in [("EmulsionMain", main_proc as WNDPROC), ("EmulsionOverlay", overlay_proc as WNDPROC)] {
+        let classes: [(&str, WNDPROC); 2] = [("EmulsionMain", Some(main_proc)), ("EmulsionOverlay", Some(overlay_proc))];
+        for (class, proc_) in classes {
             let cname = wide(class);
             let mut wc: WNDCLASSW = zeroed();
             wc.lpfnWndProc = proc_;
