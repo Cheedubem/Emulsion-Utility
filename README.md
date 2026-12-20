@@ -30,7 +30,8 @@ engine/             Rust app: overlay windows, tray icon, hotkey, settings reloa
   src/noise.rs      Grain generator (no dependencies, unit tested)
   src/config.rs     Settings file shared with the control panel
   src/win.rs        Windows code: overlay windows, tray, timers
-ui/                 Control panel (HTML, CSS, JS)
+ui/                 Control panel page (HTML, CSS, JS)
+panel/              Tauri app that shows the panel and reads/writes the settings file
 assets/             Logo files and the script that generates them (make_logo.py)
 extension-legacy/   The original Chrome extension
 ```
@@ -45,7 +46,9 @@ cargo test
 cargo build --release     # engine/target/release/emulsion.exe
 ```
 
-Pushing to GitHub also builds the exe: see `.github/workflows/build.yml`.
+Pushing to GitHub builds both exes: see `.github/workflows/build.yml`. Download the `emulsion-windows` artifact from the run. It contains `emulsion.exe` (the engine) and `emulsion-panel.exe` (the control panel). Keep them in the same folder.
+
+To build the panel yourself: `cargo build --release --features custom-protocol --manifest-path panel/Cargo.toml`.
 
 ## How it works
 
@@ -58,7 +61,7 @@ Pushing to GitHub also builds the exe: see `.github/workflows/build.yml`.
 - [x] Grain generator (tested)
 - [x] Overlay per monitor, tray icon, `Alt+G`, settings reload (written, first Windows build pending)
 - [x] Control panel design
-- [ ] Connect the control panel to the engine with Tauri
+- [x] Connect the control panel to the engine with Tauri (written, first build pending)
 - [ ] Gamma, dimmer and warmth in the engine
 - [ ] Start with Windows and an installer
 - [ ] First tested release (`emulsion.exe`)

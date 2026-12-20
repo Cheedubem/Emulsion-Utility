@@ -1,0 +1,29 @@
+[package]
+name = "emulsion-panel"
+version = "0.1.0"
+edition = "2021"
+description = "Emulsion control panel"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.59"
+features = ["Win32_Foundation", "Win32_Graphics_Gdi"]
+
+[features]
+# Needed for release builds made with plain `cargo build`: embeds the UI files.
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

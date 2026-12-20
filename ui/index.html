@@ -114,6 +114,7 @@ button { cursor: pointer; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .group { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .group h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.note { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 10px; }
 .ctl { display: grid; gap: 7px; }
 .ctl .top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .track { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; gap: 10px; }
@@ -160,8 +161,8 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
     <div class="brand"><b>Emulsion</b><button class="sw" id="master" role="switch" aria-checked="true" aria-label="Grain on"></button></div>
     <div class="displays" id="displays"></div>
     <div class="sys">
-      <div class="row"><span>Start with Windows</span><button class="sw" role="switch" aria-checked="true" aria-label="Start with Windows" data-sys></button></div>
-      <div class="row"><span>Hide from screenshots</span><button class="sw" role="switch" aria-checked="false" aria-label="Hide from screenshots" data-sys></button></div>
+      <div class="row"><span>Start with Windows</span><button class="sw" role="switch" aria-checked="true" aria-label="Start with Windows" id="sys-autostart" data-sys></button></div>
+      <div class="row"><span>Hide from screenshots</span><button class="sw" role="switch" aria-checked="false" aria-label="Hide from screenshots" id="sys-capture" data-sys></button></div>
       <div class="row"><span>Toggle hotkey</span><kbd>Alt G</kbd></div>
     </div>
   </aside>
@@ -185,7 +186,7 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 
     <div class="cols">
       <section class="group" id="g-grain"><h2>Grain</h2></section>
-      <section class="group" id="g-colour"><h2>Colour</h2></section>
+      <section class="group" id="g-colour"><h2>Colour<small class="note">Preview only for now</small></h2></section>
     </div>
   </main>
 </div>
@@ -199,7 +200,7 @@ const PRESETS = [
   { name: 'Film',        v: { intensity: 35, size: 1.5, contrast: 100, softness: 0.5, animated: true } },
   { name: 'Heavy',       v: { intensity: 60, size: 2.2, contrast: 130, softness: 0, animated: true } },
 ];
-const displays = [
+let displays = [
   { id: 'DISPLAY1', name: 'Display 1', info: 'VGA, 1366 × 768', on: true,  s: { ...BASE, intensity: 28, size: 1, contrast: 90, animated: false } },
   { id: 'DISPLAY2', name: 'Display 2', info: 'HDMI, 1920 × 1080', on: false, s: { ...BASE } },
 ];
@@ -353,8 +354,8 @@ segRow('g-colour', 'schedule', 'Schedule', [['off', 'Always'], ['sunset', 'Sunse
   const t = document.createElement('div'); t.className = 'times'; t.id = 'times';
   t.innerHTML = `<label for="c-from">From<input type="time" id="c-from"></label><label for="c-to">Until<input type="time" id="c-to"></label>`;
   $('#g-colour').appendChild(t);
-  $('#c-from').addEventListener('input', e => S().from = e.target.value);
-  $('#c-to').addEventListener('input', e => S().to = e.target.value);
+  $('#c-from').addEventListener('input', e => { S().from = e.target.value; scheduleSave(); });
+  $('#c-to').addEventListener('input', e => { S().to = e.target.value; scheduleSave(); });
 }
 
 function onChange(key) {
@@ -362,6 +363,7 @@ function onChange(key) {
   const grainKeys = ['intensity', 'size', 'softness', 'contrast', 'density', 'balance', 'chroma', 'mono', 'animated', 'fps'];
   if (grainKeys.includes(key)) { clearTimeout(onChange.t); onChange.t = setTimeout(() => { drawStage(); paintTile(cur); }, 60); }
   else applyDisplay();
+  scheduleSave();
 }
 function syncUI() {
   const s = S(), d = displays[cur];
@@ -389,7 +391,7 @@ function buildRail() {
     b.innerHTML = `<div class="scr"><canvas id="dc-${i}"></canvas><i>Off</i></div><div class="meta"><span><strong>${d.name}</strong><small>${d.info}</small></span><button class="sw" role="switch" aria-checked="${d.on}" aria-label="Grain on ${d.name}"></button></div>`;
     b.addEventListener('click', e => { if (e.target.closest('.sw')) return; cur = i; syncUI(); drawStage(); });
     b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); cur = i; syncUI(); drawStage(); } });
-    $('.sw', b).addEventListener('click', e => { d.on = !d.on; e.currentTarget.setAttribute('aria-checked', d.on); b.dataset.on = d.on; });
+    $('.sw', b).addEventListener('click', e => { d.on = !d.on; e.currentTarget.setAttribute('aria-checked', d.on); b.dataset.on = d.on; scheduleSave(); });
     box.appendChild(b); paintTile(i);
   });
 }
@@ -402,18 +404,72 @@ function buildPresets() {
     b.innerHTML = `<canvas width="140" height="48"></canvas><span>${p.name}</span>`;
     const cv = $('canvas', b); paintBase(cv, 140, 48, 6);
     const n = noiseCanvas(140, 48, { ...BASE, ...p.v }), x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, 140, 48);
-    b.addEventListener('click', () => { Object.assign(S(), p.v); syncUI(); drawStage(); paintTile(cur); b.setAttribute('aria-pressed', 'true'); });
+    b.addEventListener('click', () => { Object.assign(S(), p.v); syncUI(); drawStage(); paintTile(cur); b.setAttribute('aria-pressed', 'true'); scheduleSave(); });
     box.appendChild(b);
   });
   const add = document.createElement('button'); add.className = 'pre add'; add.textContent = 'Save current'; box.appendChild(add);
 }
 
-$('#applyall').addEventListener('click', () => { displays.forEach((d, i) => { if (i !== cur) { d.s = { ...S() }; paintTile(i); } }); });
-$('#master').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', on); $('#stage').style.opacity = on ? 1 : .5; });
-document.querySelectorAll('[data-sys]').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true')));
+$('#applyall').addEventListener('click', () => { displays.forEach((d, i) => { if (i !== cur) { d.s = { ...S() }; paintTile(i); } }); scheduleSave(); });
+$('#master').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', on); $('#stage').style.opacity = on ? 1 : .5; scheduleSave(); });
+document.querySelectorAll('[data-sys]').forEach(b => b.addEventListener('click', async () => {
+  const on = b.getAttribute('aria-checked') !== 'true';
+  b.setAttribute('aria-checked', on);
+  if (b.id === 'sys-capture') scheduleSave();
+  if (b.id === 'sys-autostart' && T) { const ok = await T.invoke('set_autostart', { on }); if (!ok) b.setAttribute('aria-checked', !on); }
+}));
 document.querySelectorAll('.sw[id^="t-"]').forEach(() => {});
 
-buildRail(); buildPresets(); syncUI(); setSplit(50);
+
+/* ---------- Connection to the engine (only inside the Emulsion app) ---------- */
+/* The panel edits %APPDATA%\Emulsion\config.json; the engine reloads it within a second. */
+const T = window.__TAURI__ && window.__TAURI__.core;
+const GRAIN_KEYS = ['intensity', 'size', 'softness', 'contrast', 'balance', 'density', 'chroma', 'fps', 'animated', 'mono'];
+let cfg = {}, saveTimer = null, ready = !T;
+
+function scheduleSave() {
+  if (!T || !ready) return;
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 250);
+}
+async function save() {
+  const out = { ...cfg, monitors: { ...(cfg.monitors || {}) } };
+  out.enabled = $('#master').getAttribute('aria-checked') === 'true';
+  out.exclude_from_capture = $('#sys-capture').getAttribute('aria-checked') === 'true';
+  for (const d of displays) {
+    const grain = {}, display = {};
+    for (const k in d.s) (GRAIN_KEYS.includes(k) ? grain : display)[k] = d.s[k];
+    out.monitors[d.id] = { enabled: d.on, grain, display };
+  }
+  cfg = out;
+  try { await T.invoke('write_config', { json: JSON.stringify(out, null, 2) }); }
+  catch (e) { console.error('Could not save settings', e); }
+}
+async function connect() {
+  try {
+    cfg = JSON.parse(await T.invoke('read_config')) || {};
+    const mons = await T.invoke('list_monitors');
+    if (mons.length) {
+      displays = mons.map((m, i) => {
+        const saved = (cfg.monitors || {})[m.name] || cfg.default_monitor || {};
+        const num = (m.name.match(/\d+/) || [i + 1])[0];
+        return { id: m.name, name: 'Display ' + num, info: (m.primary ? 'Main, ' : '') + m.width + ' × ' + m.height,
+                 on: saved.enabled !== false, s: { ...BASE, ...(saved.grain || {}), ...(saved.display || {}) } };
+      });
+      cur = Math.max(0, displays.findIndex(d => d.on));
+    }
+    const master = cfg.enabled !== false;
+    $('#master').setAttribute('aria-checked', master); $('#stage').style.opacity = master ? 1 : .5;
+    $('#sys-capture').setAttribute('aria-checked', !!cfg.exclude_from_capture);
+    $('#sys-autostart').setAttribute('aria-checked', await T.invoke('get_autostart'));
+    T.invoke('launch_engine');
+  } catch (e) { console.error('Could not reach the engine files', e); }
+  ready = true;
+}
+
+(async () => {
+  if (T) await connect();
+  buildRail(); buildPresets(); syncUI(); setSplit(50); drawStage();
+})();
 </script>
 </body>
 </html>

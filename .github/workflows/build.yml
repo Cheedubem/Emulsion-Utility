@@ -13,12 +13,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: engine
-      - name: Test
+          workspaces: |
+            engine
+            panel
+      - name: Test engine
         run: cargo test --manifest-path engine/Cargo.toml
-      - name: Build release
+      - name: Build engine
         run: cargo build --release --manifest-path engine/Cargo.toml
+      - name: Build panel
+        run: cargo build --release --features custom-protocol --manifest-path panel/Cargo.toml
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir dist
+          cp engine/target/release/emulsion.exe dist/
+          cp panel/target/release/emulsion-panel.exe dist/
       - uses: actions/upload-artifact@v4
         with:
           name: emulsion-windows
-          path: engine/target/release/emulsion.exe
+          path: dist/

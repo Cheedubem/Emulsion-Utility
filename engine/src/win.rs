@@ -229,7 +229,7 @@ unsafe fn show_menu(hwnd: HWND) -> usize {
     let paused = with_app(|a| a.paused).unwrap_or(false);
     let menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING, CMD_TOGGLE, wide(if paused { "Turn grain on" } else { "Turn grain off" }).as_ptr());
-    AppendMenuW(menu, MF_STRING, CMD_SETTINGS, wide("Open settings file").as_ptr());
+    AppendMenuW(menu, MF_STRING, CMD_SETTINGS, wide("Open settings").as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
     AppendMenuW(menu, MF_STRING, CMD_QUIT, wide("Quit").as_ptr());
     let mut pt: POINT = zeroed();
@@ -250,8 +250,10 @@ unsafe fn run_command(hwnd: HWND, cmd: usize) {
             });
         }
         CMD_SETTINGS => {
-            let p = Config::path();
-            ShellExecuteW(null_mut(), wide("open").as_ptr(), wide(&p.to_string_lossy()).as_ptr(), null(), null(), SW_SHOWNORMAL);
+            // Open the control panel if it sits next to this exe, else the settings file.
+            let panel = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("emulsion-panel.exe"))).filter(|p| p.exists());
+            let target = panel.unwrap_or_else(Config::path);
+            ShellExecuteW(null_mut(), wide("open").as_ptr(), wide(&target.to_string_lossy()).as_ptr(), null(), null(), SW_SHOWNORMAL);
         }
         CMD_QUIT => {
             DestroyWindow(hwnd);
