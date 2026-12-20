@@ -102,6 +102,9 @@ mod monitors {
     use windows_sys::Win32::Foundation::*;
     use windows_sys::Win32::Graphics::Gdi::*;
 
+    /// Flag Windows sets on the main display (value from the Windows headers).
+    const MONITORINFOF_PRIMARY: u32 = 1;
+
     unsafe extern "system" fn callback(hmon: HMONITOR, _: HDC, _: *mut RECT, lp: LPARAM) -> BOOL {
         let list = &mut *(lp as *mut Vec<Monitor>);
         let mut mi: MONITORINFOEXW = zeroed();
