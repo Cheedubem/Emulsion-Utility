@@ -90,7 +90,7 @@ button { cursor: pointer; }
 .stage canvas { display: block; }
 .layer { position: absolute; inset: 0; }
 #grainwrap { clip-path: inset(0 0 0 var(--split, 50%)); overflow: hidden; }
-#grain { position: absolute; image-rendering: pixelated; will-change: transform; }
+#grain { position: absolute; will-change: transform; }
 #tint { background: rgb(255, 170, 96); mix-blend-mode: multiply; pointer-events: none; }
 #dim { background: #000; pointer-events: none; }
 .divider { position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 0; pointer-events: none; }
@@ -379,7 +379,7 @@ function paintTile(i) {
   const cv = $(`#dc-${i}`); if (!cv) return;
   const w = 160, h = 90; paintBase(cv, w, h, 6);
   const n = noiseCanvas(w, h, displays[i].s), x = cv.getContext('2d');
-  x.imageSmoothingEnabled = false; x.drawImage(n, 0, 0, w, h);
+  x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, w, h);
   $(`#dd-${i}`).dataset.on = String(displays[i].on);
 }
 function buildRail() {
@@ -401,7 +401,7 @@ function buildPresets() {
     const b = document.createElement('button'); b.className = 'pre'; b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<canvas width="140" height="48"></canvas><span>${p.name}</span>`;
     const cv = $('canvas', b); paintBase(cv, 140, 48, 6);
-    const n = noiseCanvas(140, 48, { ...BASE, ...p.v }), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(n, 0, 0, 140, 48);
+    const n = noiseCanvas(140, 48, { ...BASE, ...p.v }), x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, 140, 48);
     b.addEventListener('click', () => { Object.assign(S(), p.v); syncUI(); drawStage(); paintTile(cur); b.setAttribute('aria-pressed', 'true'); });
     box.appendChild(b);
   });

@@ -89,6 +89,7 @@ Have an idea? Open an issue.
 ## Known limits
 
 - Exclusive-fullscreen games and the Windows UAC prompt screen hide the overlay.
+- The taskbar, Start menu, search and quick-settings panels are not covered. Windows draws them above any normal app. Covering them would need a signed exe with UIAccess permission.
 - Hiding grain from screenshots needs Windows 10 version 2004 or newer.
 
 ## Built with

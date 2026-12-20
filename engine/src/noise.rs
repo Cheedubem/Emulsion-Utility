@@ -91,10 +91,10 @@ fn blur(v: &mut Vec<f32>, w: usize, h: usize, ch: usize, r: usize) {
 pub fn render(out: &mut [u32], bw: usize, bh: usize, p: &Params, rng: &mut Rng) {
     assert!(out.len() >= bw * bh);
     let size = p.size.max(1.0);
-    // Noise is made at low resolution and scaled up by nearest-neighbour,
-    // so "size 2.5" really means 2.5 pixel grains.
-    let lw = (bw as f32 / size).ceil() as usize + 1;
-    let lh = (bh as f32 / size).ceil() as usize + 1;
+    // Noise is made at low resolution and scaled up with smooth blending,
+    // so "size 2.5" really means 2.5 pixel grains without uneven blocks.
+    let lw = (bw as f32 / size).ceil() as usize + 2;
+    let lh = (bh as f32 / size).ceil() as usize + 2;
     let ch = if p.mono { 1 } else { 3 };
 
     let spread = 400.0 * (p.contrast / 100.0);
@@ -124,23 +124,39 @@ pub fn render(out: &mut [u32], bw: usize, bh: usize, p: &Params, rng: &mut Rng) 
     // Peak alpha is 60% at intensity 100.
     let amp = (p.intensity / 100.0).clamp(0.0, 1.0) * 0.6 * 255.0 / 128.0;
 
-    // Source column for every output column, computed once.
-    let sx: Vec<usize> = (0..bw)
-        .map(|x| ((x as f32 / size) as usize).min(lw - 1))
+    // For every output column: left sample, right sample and blend weight.
+    // Blending (instead of copying the nearest sample) keeps fractional sizes
+    // such as 1.5 free of uneven 1px / 2px blocks. At size 1 it changes nothing.
+    let cols: Vec<(usize, usize, f32)> = (0..bw)
+        .map(|x| {
+            let f = x as f32 / size;
+            let x0 = (f as usize).min(lw - 1);
+            (x0, (x0 + 1).min(lw - 1), (f - x0 as f32).min(1.0))
+        })
         .collect();
 
+    let mut sm = [0f32; 3];
     for y in 0..bh {
-        let sy = ((y as f32 / size) as usize).min(lh - 1);
+        let f = y as f32 / size;
+        let y0 = (f as usize).min(lh - 1);
+        let y1 = (y0 + 1).min(lh - 1);
+        let ty = (f - y0 as f32).min(1.0);
         let row = &mut out[y * bw..(y + 1) * bw];
         for (x, px) in row.iter_mut().enumerate() {
-            let i = (sy * lw + sx[x]) * ch;
+            let (x0, x1, tx) = cols[x];
+            for c in 0..ch {
+                let at = |yy: usize, xx: usize| vals[(yy * lw + xx) * ch + c];
+                let top = at(y0, x0) * (1.0 - tx) + at(y0, x1) * tx;
+                let bot = at(y1, x0) * (1.0 - tx) + at(y1, x1) * tx;
+                sm[c] = top * (1.0 - ty) + bot * ty;
+            }
             if p.mono {
-                let d = vals[i];
+                let d = sm[0];
                 let a = (d.abs() * amp).min(255.0) as u32;
                 let c = if d > 0.0 { a } else { 0 };
                 *px = (a << 24) | (c << 16) | (c << 8) | c;
             } else {
-                let (dr, dg, db) = (vals[i], vals[i + 1], vals[i + 2]);
+                let (dr, dg, db) = (sm[0], sm[1], sm[2]);
                 let a = (((dr.abs() + dg.abs() + db.abs()) / 3.0) * amp).min(255.0);
                 let pm = |d: f32| (((128.0 + d).clamp(0.0, 255.0)) * a / 255.0) as u32;
                 *px = ((a as u32) << 24) | (pm(dr) << 16) | (pm(dg) << 8) | pm(db);
@@ -195,10 +211,28 @@ mod tests {
     }
 
     #[test]
-    fn size_makes_blocks() {
-        let out = run(&Params { size: 4.0, ..params() });
-        // Neighbouring pixels inside a 4px block match.
-        assert_eq!(out[1], out[2]);
+    fn larger_grain_is_smoother_between_neighbours() {
+        let jump = |v: &Vec<u32>| {
+            let mut sum = 0u64;
+            for y in 0..48 {
+                for x in 0..63 {
+                    sum += ((v[y * 64 + x] >> 24) as i64 - (v[y * 64 + x + 1] >> 24) as i64).unsigned_abs();
+                }
+            }
+            sum
+        };
+        let fine = run(&Params { size: 1.0, ..params() });
+        let coarse = run(&Params { size: 4.0, ..params() });
+        assert!(jump(&coarse) * 2 < jump(&fine));
+    }
+
+    #[test]
+    fn fractional_size_has_no_uneven_blocks() {
+        // With copying, size 1.5 gave runs of 1 and 2 identical pixels.
+        // With blending, neighbouring pixels are almost never exactly equal.
+        let out = run(&Params { size: 1.5, intensity: 100.0, ..params() });
+        let equal = out.windows(2).filter(|w| w[0] == w[1] && w[0] >> 24 > 0).count();
+        assert!(equal < out.len() / 20, "{equal} equal neighbours");
     }
 
     #[test]
