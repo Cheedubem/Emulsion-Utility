@@ -19,7 +19,7 @@ pub struct Grain {
     pub balance: f32,   // -100..100, dark specks to light specks
     pub density: f32,   // 10-100 (percent of pixels with grain)
     pub chroma: f32,    // 0-100 (percent), colour amount in colour mode
-    pub fps: u32,       // 6-30
+    pub fps: u32,       // 6-60
     pub animated: bool,
     pub mono: bool,
 }

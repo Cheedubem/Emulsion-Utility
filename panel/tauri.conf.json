@@ -11,10 +11,10 @@
     "windows": [
       {
         "title": "Emulsion",
-        "width": 1120,
-        "height": 840,
-        "minWidth": 900,
-        "minHeight": 640,
+        "width": 1100,
+        "height": 700,
+        "minWidth": 860,
+        "minHeight": 540,
         "center": true
       }
     ],

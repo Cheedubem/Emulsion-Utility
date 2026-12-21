@@ -28,7 +28,19 @@ jobs:
           mkdir dist
           cp engine/target/release/emulsion.exe dist/
           cp panel/target/release/emulsion-panel.exe dist/
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath Emulsion-portable.zip
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\emulsion.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: emulsion-windows
-          path: dist/
+          name: emulsion-installer
+          path: dist-installer/Emulsion-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulsion-portable
+          path: Emulsion-portable.zip

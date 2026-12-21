@@ -17,10 +17,13 @@ Some monitors, especially older ones running over VGA, show visible steps in gra
 
 - Grain on every display, with separate settings per monitor
 - Intensity, grain size, softness, contrast, density, dark/light balance and colour amount, with fine-adjust buttons and typed values
-- Still or moving grain, grey or coloured, adjustable speed
+- Still or moving grain, grey or coloured, speed up to 60 fps
 - Gamma, dimmer and warmth controls
 - Presets, plus a before/after banding preview in the control panel
 - Tray icon and an `Alt+G` hotkey to switch grain on and off
+- The Emulsion window itself is kept clear of grain, so its before/after preview stays accurate
+- Auto-hide taskbar keeps working
+- Installer, or a portable zip
 - Optional: keep the grain out of screenshots and screen recordings
 
 ## Project layout
@@ -32,6 +35,7 @@ engine/             Rust app: overlay windows, tray icon, hotkey, settings reloa
   src/win.rs        Windows code: overlay windows, tray, timers
 ui/                 Control panel page (HTML, CSS, JS)
 panel/              Tauri app that shows the panel and reads/writes the settings file
+installer/          Inno Setup script for Emulsion-Setup.exe
 assets/             Logo files and the script that generates them (make_logo.py)
 extension-legacy/   The original Chrome extension
 ```
@@ -46,7 +50,10 @@ cargo test
 cargo build --release     # engine/target/release/emulsion.exe
 ```
 
-Pushing to GitHub builds both exes: see `.github/workflows/build.yml`. Download the `emulsion-windows` artifact from the run. It contains `emulsion.exe` (the engine) and `emulsion-panel.exe` (the control panel). Keep them in the same folder.
+Pushing to GitHub builds everything: see `.github/workflows/build.yml`. Each run has two downloads under **Artifacts**:
+
+- `emulsion-installer`: `Emulsion-Setup.exe`. Installs for the current user (no administrator prompt), adds a Start menu entry, an uninstaller and an optional start with Windows. Windows SmartScreen may warn about an unsigned installer: choose **More info**, then **Run anyway**.
+- `emulsion-portable`: a zip with `emulsion.exe` (the engine) and `emulsion-panel.exe` (the control panel). Keep them in the same folder.
 
 To build the panel yourself: `cargo build --release --features custom-protocol --manifest-path panel/Cargo.toml`.
 
@@ -62,8 +69,10 @@ To build the panel yourself: `cargo build --release --features custom-protocol -
 - [x] Overlay per monitor, tray icon, `Alt+G`, settings reload (written, first Windows build pending)
 - [x] Control panel design
 - [x] Connect the control panel to the engine with Tauri (written, first build pending)
-- [ ] Gamma, dimmer and warmth in the engine
-- [ ] Start with Windows and an installer
+- [ ] Gamma, dimmer, warmth and schedule in the engine (the panel already saves them)
+- [x] Start with Windows switch, installer and portable zip (written, first build pending)
+- [x] Panel in three tabs that fit a 1366 x 768 screen
+- [x] Grain skips the Emulsion window, 1 pixel edge gap for the auto-hide taskbar, icon in the exe and tray (written, first build pending)
 - [ ] First tested release (`emulsion.exe`)
 
 ## Optimization plan

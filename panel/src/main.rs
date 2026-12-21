@@ -9,6 +9,7 @@
 //! cannot do by itself.
 
 use serde::Serialize;
+use tauri::{LogicalSize, Manager};
 use std::path::PathBuf;
 
 #[cfg(windows)]
@@ -149,6 +150,18 @@ mod monitors {
 
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            // Fit the window to the screen it opens on (small laptop screens, scaled displays).
+            if let Some(w) = app.get_webview_window("main") {
+                if let Ok(Some(m)) = w.current_monitor() {
+                    let scale = m.scale_factor();
+                    let (sw, sh) = (m.size().width as f64 / scale, m.size().height as f64 / scale);
+                    let _ = w.set_size(LogicalSize::new((sw - 80.0).min(1100.0), (sh - 130.0).min(720.0)));
+                    let _ = w.center();
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![read_config, write_config, list_monitors, launch_engine, get_autostart, set_autostart])
         .run(tauri::generate_context!())
         .expect("failed to start the Emulsion panel");

@@ -4,21 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Emulsion</title>
-<meta name="claude:search" content="Control panel for a Windows app that overlays adjustable film grain on every screen to hide colour banding. Pick a display, drag the before and after divider, and tune grain, gamma, dimmer and warmth. Dark utility interface, similar to a monitor calibration tool.">
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Control panel for a Windows app that overlays adjustable film grain on every screen to hide colour banding. Pick a display, drag the before and after divider, and tune grain, gamma, dimmer and warmth in three tabs. Dark utility interface, similar to a monitor calibration tool.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: display rail on the left, one tall preview with controls beneath on the right. */
+/* Layout: top bar (brand, display chips, master switch), a preview that takes all spare height,
+   then three tabs. Everything fits one screen, so nothing scrolls. */
 :root {
-  --bg: #E4E8EC;
-  --surface: #F5F7F9;
-  --raised: #FFFFFF;
-  --line: #D3D9DF;
-  --fg: #10161C;
-  --muted: #5B6670;
-  --accent: #0C7683;
-  --accent-soft: #D5ECEF;
-  --on-accent: #FFFFFF;
+  --bg: #E4E8EC; --surface: #F5F7F9; --raised: #FFFFFF; --line: #D3D9DF;
+  --fg: #10161C; --muted: #5B6670; --accent: #0C7683; --accent-soft: #D5ECEF; --on-accent: #FFFFFF;
   --stage-edge: #BFC7CF;
   --font: "Geist", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
@@ -35,41 +28,26 @@
   --on-accent: #06242A; --stage-edge: #2A323B; color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.45;
-  padding-block: 28px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-button, input, select { font: inherit; color: inherit; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.num, output { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
 
-.app {
-  max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 232px minmax(0, 1fr);
-  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-}
+.app { height: 100%; min-height: 500px; display: grid; grid-template-rows: auto minmax(110px, 1fr) auto; background: var(--surface); }
 
-/* ---------- Rail ---------- */
-.rail { background: var(--bg); border-right: 1px solid var(--line); padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-.brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.brand b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
-.brand small { color: var(--muted); font-size: 12px; }
-.displays { display: flex; flex-direction: column; gap: 10px; }
-.disp { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
-.disp[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.disp .scr { aspect-ratio: 16 / 9; border-radius: 4px; border: 1px solid var(--stage-edge); position: relative; overflow: hidden; background: #0c1116; }
-.disp .scr canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.disp .scr i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 12px; color: #8995A0; background: rgba(8,11,14,.72); }
-.disp[data-on="true"] .scr i { display: none; }
-.disp .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
-.disp .meta span { min-width: 0; }
-.disp .meta strong { display: block; font-weight: 600; font-size: 13px; }
-.disp .meta small { color: var(--muted); font-size: 12px; }
-.sys { margin-top: auto; display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
-.sys .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
-.sys kbd { font: inherit; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; background: var(--surface); }
+/* ---------- Top bar ---------- */
+.top { display: flex; align-items: center; gap: 18px; padding: 12px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; flex: none; }
+.brand svg { width: 14px; height: 19px; display: block; }
+.chips { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; flex: none; }
+.chip small { color: var(--muted); font-size: 12px; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.chip[data-on="false"] .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.master { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); flex: none; }
 
 /* ---------- Switch ---------- */
 .sw { width: 34px; height: 20px; border-radius: 20px; border: 0; background: var(--line); position: relative; flex: none; transition: background .15s; padding: 0; }
@@ -77,16 +55,9 @@ button { cursor: pointer; }
 .sw[aria-checked="true"] { background: var(--accent); }
 .sw[aria-checked="true"]::after { transform: translateX(14px); }
 
-/* ---------- Main ---------- */
-.main { padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.head h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin: 0; }
-.head p { margin: 0; color: var(--muted); font-size: 13px; }
-.link { background: none; border: 0; color: var(--accent); padding: 0; font-size: 13px; font-weight: 500; }
-.link:hover { text-decoration: underline; }
-
-/* The preview: simulated banding on the left, same image with grain on the right. */
-.stage { position: relative; height: 300px; border-radius: 10px; overflow: hidden; border: 1px solid var(--stage-edge); background: #0c1116; touch-action: none; user-select: none; cursor: ew-resize; }
+/* ---------- Preview: banding on the left, grain on the right ---------- */
+.stagebox { padding: 16px 20px 6px; min-height: 0; }
+.stage { position: relative; height: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--stage-edge); background: #0c1116; touch-action: none; user-select: none; cursor: ew-resize; }
 .stage canvas { display: block; }
 .layer { position: absolute; inset: 0; }
 #grainwrap { clip-path: inset(0 0 0 var(--split, 50%)); overflow: hidden; }
@@ -95,30 +66,41 @@ button { cursor: pointer; }
 #dim { background: #000; pointer-events: none; }
 .divider { position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 0; pointer-events: none; }
 .divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.divider b { position: absolute; top: 50%; left: -15px; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); display: grid; place-items: center; }
-.divider b::before { content: ""; width: 10px; height: 10px; border: solid #10161C; border-width: 0 0 2px 2px; transform: rotate(45deg) scale(.7); margin-right: 0; clip-path: none; }
-.divider b::after { content: ""; position: absolute; width: 10px; height: 10px; border: solid #10161C; border-width: 2px 2px 0 0; transform: translateX(5px) rotate(45deg) scale(.7); }
+.divider b { position: absolute; top: 50%; left: -15px; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.divider b::before, .divider b::after { content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border: solid #10161C; }
+.divider b::before { left: 7px; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.divider b::after { right: 7px; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .tag { position: absolute; top: 12px; font-size: 12px; font-weight: 500; padding: 4px 9px; border-radius: 6px; background: rgba(8,11,14,.62); color: #E7EBEF; pointer-events: none; }
 .tag.l { left: 12px; } .tag.r { right: 12px; }
-.stage:focus-visible { outline-offset: 3px; }
 
-/* Presets */
-.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.pre { background: var(--raised); border: 1px solid var(--line); border-radius: 9px; padding: 6px 6px 8px; display: grid; gap: 6px; text-align: left; }
-.pre canvas { width: 100%; height: 48px; border-radius: 5px; display: block; background: #0c1116; }
+/* ---------- Tabs ---------- */
+.bottom { padding: 0 20px 14px; }
+.tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.tabs button { background: none; border: 0; padding: 10px 2px 9px; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs button:hover { color: var(--fg); }
+/* All tabs share one grid cell, so the window never changes height when you switch. */
+.panels { display: grid; }
+.panels > section { grid-area: 1 / 1; min-width: 0; }
+.panels > section[aria-hidden="true"] { visibility: hidden; }
+
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pre { background: var(--raised); border: 1px solid var(--line); border-radius: 9px; padding: 5px 5px 6px; display: grid; gap: 4px; text-align: left; }
+.pre canvas { width: 100%; height: 30px; border-radius: 5px; display: block; background: #0c1116; }
 .pre span { font-size: 13px; font-weight: 500; padding: 0 3px; }
 .pre[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.pre.add { place-content: center; justify-items: center; color: var(--muted); border-style: dashed; background: transparent; min-height: 84px; }
 
-/* Controls */
-.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.group { display: grid; gap: 16px; align-content: start; min-width: 0; }
-.group h2 { margin: 0; font-size: 14px; font-weight: 600; }
-.note { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 10px; }
-.ctl { display: grid; gap: 7px; }
-.ctl .top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
-.track { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; gap: 10px; }
-.nudge { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--muted); font-size: 16px; line-height: 1; display: grid; place-items: center; padding: 0; user-select: none; touch-action: manipulation; }
+.cols4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 28px; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.col h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.hint { margin: 0; font-size: 12px; color: var(--muted); max-width: 52ch; }
+
+/* ---------- Controls ---------- */
+.ctl { display: grid; gap: 4px; }
+.ctl .top2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+.track { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; align-items: center; gap: 8px; }
+.nudge { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--muted); font-size: 16px; line-height: 1; display: grid; place-items: center; padding: 0; user-select: none; touch-action: manipulation; }
 .nudge:hover { color: var(--fg); border-color: var(--muted); }
 .nudge:active { background: var(--accent-soft); color: var(--fg); }
 .val { display: inline-flex; align-items: baseline; gap: 3px; color: var(--muted); }
@@ -136,43 +118,45 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .seg button { border: 0; background: transparent; border-radius: 6px; padding: 6px 8px; font-size: 13px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--raised); color: var(--fg); box-shadow: 0 0 0 1px var(--line); font-weight: 500; }
 .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; }
+.line kbd { font: inherit; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; background: var(--surface); }
 .times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .times label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .times input { background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; color: var(--fg); color-scheme: inherit; }
-[hidden] { display: none !important; }
 
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; }
-  .rail { border-right: 0; border-bottom: 1px solid var(--line); }
-  .displays { flex-direction: row; flex-wrap: wrap; } .disp { flex: 1 1 180px; }
-  .sys { margin-top: 0; }
-  .cols { grid-template-columns: 1fr; gap: 26px; }
-  .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .main { padding: 18px 16px 22px; } .stage { height: 220px; }
+/* ---------- Displays tab ---------- */
+.drow { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.drow canvas { width: 96px; height: 54px; border-radius: 5px; border: 1px solid var(--stage-edge); display: block; background: #0c1116; }
+.drow strong { display: block; font-weight: 600; font-size: 13px; }
+.drow small { color: var(--muted); font-size: 12px; }
+.link { background: none; border: 0; color: var(--accent); padding: 0; font-size: 13px; font-weight: 500; text-align: left; }
+.link:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .cols4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .app { height: auto; } .stagebox { height: 220px; }
+  .cols2 { grid-template-columns: 1fr; }
+  .top { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gm" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR id="gr" type="gamma" exponent="1"/><feFuncG id="gg" type="gamma" exponent="1"/><feFuncB id="gb" type="gamma" exponent="1"/></feComponentTransfer></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gm" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR id="fx-r" type="gamma" exponent="1"/><feFuncG id="fx-g" type="gamma" exponent="1"/><feFuncB id="fx-b" type="gamma" exponent="1"/></feComponentTransfer></filter></svg>
 
 <div class="app">
-  <aside class="rail">
-    <div class="brand"><b>Emulsion</b><button class="sw" id="master" role="switch" aria-checked="true" aria-label="Grain on"></button></div>
-    <div class="displays" id="displays"></div>
-    <div class="sys">
-      <div class="row"><span>Start with Windows</span><button class="sw" role="switch" aria-checked="true" aria-label="Start with Windows" id="sys-autostart" data-sys></button></div>
-      <div class="row"><span>Hide from screenshots</span><button class="sw" role="switch" aria-checked="false" aria-label="Hide from screenshots" id="sys-capture" data-sys></button></div>
-      <div class="row"><span>Toggle hotkey</span><kbd>Alt G</kbd></div>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="56 28 144 198" aria-hidden="true"><path d="M128 36 C128 36 66 108 66 156 A62 62 0 0 0 190 156 C190 108 128 36 128 36Z" fill="var(--accent)"/></svg>
+      <b>Emulsion</b>
     </div>
-  </aside>
+    <div class="chips" id="chips" role="group" aria-label="Display you are editing"></div>
+    <div class="master"><span>Grain</span><button class="sw" id="master" role="switch" aria-checked="true" aria-label="Grain on"></button></div>
+  </header>
 
-  <main class="main">
-    <div class="head">
-      <div><h1 id="mname">Display 1</h1><p id="mmeta"></p></div>
-      <button class="link" id="applyall">Copy to all displays</button>
-    </div>
-
+  <div class="stagebox">
     <div class="stage" id="stage" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
       <canvas id="base" class="layer"></canvas>
       <div class="layer" id="grainwrap"><canvas id="grain"></canvas></div>
@@ -181,14 +165,43 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
       <div class="divider"><b></b></div>
       <span class="tag l">Without grain</span><span class="tag r">With grain</span>
     </div>
+  </div>
 
-    <div class="presets" id="presets"></div>
-
-    <div class="cols">
-      <section class="group" id="g-grain"><h2>Grain</h2></section>
-      <section class="group" id="g-colour"><h2>Colour<small class="note">Preview only for now</small></h2></section>
+  <div class="bottom">
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="t-grain" data-p="p-grain" aria-controls="p-grain" aria-selected="true">Grain</button>
+      <button role="tab" id="t-colour" data-p="p-colour" aria-controls="p-colour" aria-selected="false" tabindex="-1">Colour</button>
+      <button role="tab" id="t-displays" data-p="p-displays" aria-controls="p-displays" aria-selected="false" tabindex="-1">Displays</button>
     </div>
-  </main>
+    <div class="panels">
+      <section id="p-grain" role="tabpanel" aria-labelledby="t-grain">
+        <div class="presets" id="presets"></div>
+        <div class="cols4"><div class="col" id="colA"></div><div class="col" id="colB"></div><div class="col" id="colC"></div><div class="col" id="colD"></div></div>
+      </section>
+
+      <section id="p-colour" role="tabpanel" aria-labelledby="t-colour" aria-hidden="true" inert>
+        <div class="cols2">
+          <div class="col" id="colE"></div>
+          <div class="col" id="colF">
+            <p class="hint">Gamma, dimmer, warmth and schedule are saved with your settings but only change the preview for now.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="p-displays" role="tabpanel" aria-labelledby="t-displays" aria-hidden="true" inert>
+        <div class="cols2">
+          <div class="col" id="dlist"></div>
+          <div class="col">
+            <h2>System</h2>
+            <div class="line"><span>Start with Windows</span><button class="sw" id="sys-autostart" role="switch" aria-checked="false" aria-label="Start with Windows" data-sys></button></div>
+            <div class="line"><span>Hide grain from screenshots</span><button class="sw" id="sys-capture" role="switch" aria-checked="false" aria-label="Hide grain from screenshots" data-sys></button></div>
+            <div class="line"><span>Turn grain on or off</span><kbd>Alt G</kbd></div>
+            <button class="link" id="applyall">Copy these settings to all displays</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -200,9 +213,10 @@ const PRESETS = [
   { name: 'Film',        v: { intensity: 35, size: 1.5, contrast: 100, softness: 0.5, animated: true } },
   { name: 'Heavy',       v: { intensity: 60, size: 2.2, contrast: 130, softness: 0, animated: true } },
 ];
+/* Example displays, used when the page is opened outside the Emulsion app. */
 let displays = [
-  { id: 'DISPLAY1', name: 'Display 1', info: 'VGA, 1366 × 768', on: true,  s: { ...BASE, intensity: 28, size: 1, contrast: 90, animated: false } },
-  { id: 'DISPLAY2', name: 'Display 2', info: 'HDMI, 1920 × 1080', on: false, s: { ...BASE } },
+  { id: 'DISPLAY1', name: 'Display 1', info: 'Main, 1366 × 768', on: true,  s: { ...BASE, intensity: 28, size: 1, contrast: 90, animated: false } },
+  { id: 'DISPLAY2', name: 'Display 2', info: '1920 × 1080',      on: false, s: { ...BASE } },
 ];
 let cur = 0, split = 50;
 const S = () => displays[cur].s;
@@ -212,14 +226,14 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 /* ---------- Noise: same maths as the Windows engine (engine/src/noise.rs) ---------- */
 function gauss() { return (Math.random() + Math.random() + Math.random()) / 3; }
 function noiseCanvas(w, h, s) {
-  const lw = Math.ceil(w / s.size) + 1, lh = Math.ceil(h / s.size) + 1;
+  const lw = Math.ceil(w / s.size) + 2, lh = Math.ceil(h / s.size) + 2;
   const c = document.createElement('canvas'); c.width = lw; c.height = lh;
   const x = c.getContext('2d'), img = x.createImageData(lw, lh), d = img.data;
   const spread = 400 * s.contrast / 100, amp = s.intensity / 100 * 0.6 * 255 / 128;
   const bias = s.balance / 100 * 50, keep = s.density / 100, chroma = s.chroma / 100;
   const dv = () => Math.max(-128, Math.min(127, (gauss() - .5) * spread + bias));
   for (let i = 0; i < d.length; i += 4) {
-    if (Math.random() >= keep) { d[i + 3] = 0; continue; }   // sparse grain
+    if (Math.random() >= keep) { d[i + 3] = 0; continue; }
     if (s.mono) {
       const v = dv(); d[i] = d[i + 1] = d[i + 2] = v > 0 ? 255 : 0; d[i + 3] = Math.min(255, Math.abs(v) * amp);
     } else {
@@ -242,17 +256,18 @@ function paintBase(cv, w, h, step = 4) {
   }
   x.putImageData(img, 0, 0);
 }
-function softBlur(c, soft, size) { return soft > 0 ? `blur(${soft / size}px)` : 'none'; }
+const softBlur = (soft, size) => soft > 0 ? `blur(${soft / size}px)` : 'none';
 
 /* ---------- Preview ---------- */
 const stage = $('#stage'), base = $('#base'), grain = $('#grain'); let anim = null;
 function drawStage() {
   const W = stage.clientWidth, H = stage.clientHeight, s = S();
+  if (!W || !H) return;
   paintBase(base, W, H);
   const P = s.animated && !quiet.matches ? Math.max(24, Math.round(s.size * 16)) : 0;
   const n = noiseCanvas(W + 2 * P, H + 2 * P, s);
   grain.width = n.width; grain.height = n.height;
-  const g = grain.getContext('2d'); g.filter = softBlur(g, s.softness, s.size); g.drawImage(n, 0, 0);
+  const g = grain.getContext('2d'); g.filter = softBlur(s.softness, s.size); g.drawImage(n, 0, 0);
   Object.assign(grain.style, { width: W + 2 * P + 'px', height: H + 2 * P + 'px', left: -P + 'px', top: -P + 'px' });
   if (anim) { anim.cancel(); anim = null; }
   if (P) {
@@ -265,7 +280,7 @@ function drawStage() {
 }
 function applyDisplay() {
   const s = S();
-  ['gr', 'gg', 'gb'].forEach(id => $('#' + id).setAttribute('exponent', (1 / s.gamma).toFixed(3)));
+  ['fx-r', 'fx-g', 'fx-b'].forEach(id => $('#' + id).setAttribute('exponent', (1 / s.gamma).toFixed(3)));
   stage.style.filter = s.gamma === 1 ? 'none' : 'url(#gm)';
   $('#dim').style.opacity = (s.dim / 100 * 0.85).toFixed(3);
   $('#tint').style.opacity = ((6500 - s.warmth) / 3100 * 0.55).toFixed(3);
@@ -275,34 +290,34 @@ function setSplit(p) {
   stage.style.setProperty('--split', split + '%'); stage.setAttribute('aria-valuenow', Math.round(split));
 }
 (() => {
-  let drag = false;
+  let drag = false, t = null;
   const at = e => setSplit((e.clientX - stage.getBoundingClientRect().left) / stage.clientWidth * 100);
   stage.addEventListener('pointerdown', e => { drag = true; stage.setPointerCapture(e.pointerId); at(e); });
   stage.addEventListener('pointermove', e => drag && at(e));
   stage.addEventListener('pointerup', () => drag = false);
   stage.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') setSplit(split - 4); if (e.key === 'ArrowRight') setSplit(split + 4); });
-  new ResizeObserver(() => drawStage()).observe(stage);
+  // Redraw once the window stops being resized.
+  new ResizeObserver(() => { clearTimeout(t); t = setTimeout(drawStage, 120); }).observe(stage);
 })();
 
-/* ---------- Controls ---------- */
-/* key, label, min, max, smallest step, decimals shown, unit */
+/* ---------- Sliders: – / + buttons (hold to repeat) and a value you can type ---------- */
+/* column, key, label, min, max, smallest step, decimals shown, unit */
 const sliders = [
-  ['g-grain', 'intensity', 'Intensity', 0, 100, 0.5, 1, '%'],
-  ['g-grain', 'size', 'Grain size', 1, 4, 0.05, 2, 'px'],
-  ['g-grain', 'softness', 'Softness', 0, 3, 0.1, 1, ''],
-  ['g-grain', 'contrast', 'Contrast', 20, 200, 1, 0, '%'],
-  ['g-grain', 'density', 'Density', 10, 100, 1, 0, '%'],
-  ['g-grain', 'balance', 'Dark / light balance', -100, 100, 1, 0, ''],
-  ['g-colour', 'gamma', 'Gamma', 0.5, 2.5, 0.01, 2, ''],
-  ['g-colour', 'dim', 'Dimmer', 0, 80, 0.5, 1, '%'],
-  ['g-colour', 'warmth', 'Warmth', 3400, 6500, 10, 0, 'K'],
+  ['colA', 'intensity', 'Intensity', 0, 100, 0.5, 1, '%'],
+  ['colA', 'size', 'Grain size', 1, 4, 0.05, 2, 'px'],
+  ['colA', 'softness', 'Softness', 0, 3, 0.1, 1, ''],
+  ['colB', 'contrast', 'Contrast', 20, 200, 1, 0, '%'],
+  ['colB', 'density', 'Density', 10, 100, 1, 0, '%'],
+  ['colB', 'balance', 'Dark / light balance', -100, 100, 1, 0, ''],
+  ['colE', 'gamma', 'Gamma', 0.5, 2.5, 0.01, 2, ''],
+  ['colE', 'dim', 'Dimmer', 0, 80, 0.5, 1, '%'],
+  ['colE', 'warmth', 'Warmth', 3400, 6500, 10, 0, 'K'],
 ];
 const pct = el => el.style.setProperty('--pct', (el.value - el.min) / (el.max - el.min) * 100 + '%');
 const showers = [];
-/* A slider with – / + buttons (hold to repeat) and a value you can type. */
 function makeSlider(grp, key, label, min, max, step, dec, unit) {
   const row = document.createElement('div'); row.className = 'ctl'; row.id = 'row-' + key;
-  row.innerHTML = `<div class="top"><label for="c-${key}">${label}</label><span class="val"><input class="vin" id="v-${key}" inputmode="decimal" autocomplete="off" aria-label="${label} value"><em>${unit}</em></span></div>
+  row.innerHTML = `<div class="top2"><label for="c-${key}">${label}</label><span class="val"><input class="vin" id="v-${key}" inputmode="decimal" autocomplete="off" aria-label="${label} value"><em>${unit}</em></span></div>
     <div class="track"><button class="nudge" data-d="-1" aria-label="Decrease ${label}">&minus;</button><input type="range" id="c-${key}" min="${min}" max="${max}" step="${step}"><button class="nudge" data-d="1" aria-label="Increase ${label}">+</button></div>`;
   $('#' + grp).appendChild(row);
   const rng = $('#c-' + key), vin = $('#v-' + key);
@@ -316,7 +331,7 @@ function makeSlider(grp, key, label, min, max, step, dec, unit) {
   vin.addEventListener('focus', () => vin.select());
   vin.addEventListener('change', () => set(parseFloat(vin.value)));
   vin.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { vin.blur(); }
+    if (e.key === 'Enter') vin.blur();
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); set(S()[key] + (e.key === 'ArrowUp' ? 1 : -1) * step * (e.shiftKey ? 10 : 1)); }
   });
   row.querySelectorAll('.nudge').forEach(btn => {
@@ -331,29 +346,22 @@ function makeSlider(grp, key, label, min, max, step, dec, unit) {
   });
   showers.push(show);
 }
-for (const s of sliders) if (s[1] !== 'gamma' && s[0] === 'g-grain') makeSlider(...s);
-function toggleRow(grp, key, label) {
-  const r = document.createElement('div'); r.className = 'line';
-  r.innerHTML = `<span>${label}</span><button class="sw" role="switch" id="t-${key}" aria-label="${label}"></button>`;
-  $('#' + grp).appendChild(r);
-  $('#t-' + key).addEventListener('click', () => { S()[key] = !S()[key]; onChange(key); syncUI(); });
-}
 function segRow(grp, key, label, opts) {
-  const r = document.createElement('div'); r.className = 'ctl';
-  r.innerHTML = `<div class="top"><span>${label}</span></div><div class="seg" id="s-${key}">${opts.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`;
+  const r = document.createElement('div'); r.className = 'ctl'; r.id = 'row-' + key;
+  r.innerHTML = `<div class="top2"><span>${label}</span></div><div class="seg" id="s-${key}">${opts.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`;
   $('#' + grp).appendChild(r);
   $('#s-' + key).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S()[key] = b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v; onChange(key); syncUI(); });
 }
-segRow('g-grain', 'mono', 'Grain colour', [['true', 'Grey'], ['false', 'Colour']]);
-makeSlider('g-grain', 'chroma', 'Colour amount', 0, 100, 1, 0, '%'); // only shown for colour grain
-segRow('g-grain', 'animated', 'Motion', [['false', 'Still'], ['true', 'Moving']]);
-makeSlider('g-grain', 'fps', 'Speed', 6, 30, 1, 0, 'fps'); // only shown when moving
-for (const s of sliders) if (s[0] === 'g-colour') makeSlider(...s);
-segRow('g-colour', 'schedule', 'Schedule', [['off', 'Always'], ['sunset', 'Sunset to sunrise'], ['custom', 'Custom']]);
+for (const s of sliders) makeSlider(...s);
+segRow('colC', 'mono', 'Grain colour', [['true', 'Grey'], ['false', 'Colour']]);
+makeSlider('colC', 'chroma', 'Colour amount', 0, 100, 1, 0, '%');          // only shown for colour grain
+segRow('colD', 'animated', 'Motion', [['false', 'Still'], ['true', 'Moving']]);
+makeSlider('colD', 'fps', 'Speed', 6, 60, 1, 0, 'fps');                     // only shown when moving
+segRow('colF', 'schedule', 'Schedule', [['off', 'Always'], ['sunset', 'Sunset to sunrise'], ['custom', 'Custom']]);
 {
   const t = document.createElement('div'); t.className = 'times'; t.id = 'times';
   t.innerHTML = `<label for="c-from">From<input type="time" id="c-from"></label><label for="c-to">Until<input type="time" id="c-to"></label>`;
-  $('#g-colour').appendChild(t);
+  $('#colF').insertBefore(t, $('#colF .hint'));
   $('#c-from').addEventListener('input', e => { S().from = e.target.value; scheduleSave(); });
   $('#c-to').addEventListener('input', e => { S().to = e.target.value; scheduleSave(); });
 }
@@ -366,33 +374,37 @@ function onChange(key) {
   scheduleSave();
 }
 function syncUI() {
-  const s = S(), d = displays[cur];
-  $('#mname').textContent = d.name; $('#mmeta').textContent = d.info;
+  const s = S();
   showers.forEach(f => f());
   $('#row-fps').hidden = !s.animated;
   $('#row-chroma').hidden = s.mono;
   for (const k of ['mono', 'animated', 'schedule']) document.querySelectorAll(`#s-${k} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(s[k]))));
   $('#times').hidden = s.schedule !== 'custom'; $('#c-from').value = s.from; $('#c-to').value = s.to;
-  document.querySelectorAll('.disp').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
+  document.querySelectorAll('.chip').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
 }
 
-/* ---------- Display rail ---------- */
+/* ---------- Displays: chips in the top bar and rows in the Displays tab ---------- */
 function paintTile(i) {
   const cv = $(`#dc-${i}`); if (!cv) return;
-  const w = 160, h = 90; paintBase(cv, w, h, 6);
+  const w = 96, h = 54; paintBase(cv, w, h, 6);
   const n = noiseCanvas(w, h, displays[i].s), x = cv.getContext('2d');
   x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, w, h);
-  $(`#dd-${i}`).dataset.on = String(displays[i].on);
+  cv.style.opacity = displays[i].on ? 1 : .35;
 }
-function buildRail() {
-  const box = $('#displays'); box.innerHTML = '';
+function buildDisplays() {
+  const chips = $('#chips'), list = $('#dlist'); chips.innerHTML = ''; list.innerHTML = '';
   displays.forEach((d, i) => {
-    const b = document.createElement('div'); b.className = 'disp'; b.id = `dd-${i}`; b.setAttribute('role', 'button'); b.tabIndex = 0;
-    b.innerHTML = `<div class="scr"><canvas id="dc-${i}"></canvas><i>Off</i></div><div class="meta"><span><strong>${d.name}</strong><small>${d.info}</small></span><button class="sw" role="switch" aria-checked="${d.on}" aria-label="Grain on ${d.name}"></button></div>`;
-    b.addEventListener('click', e => { if (e.target.closest('.sw')) return; cur = i; syncUI(); drawStage(); });
-    b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); cur = i; syncUI(); drawStage(); } });
-    $('.sw', b).addEventListener('click', e => { d.on = !d.on; e.currentTarget.setAttribute('aria-checked', d.on); b.dataset.on = d.on; scheduleSave(); });
-    box.appendChild(b); paintTile(i);
+    const c = document.createElement('button'); c.className = 'chip'; c.dataset.on = d.on;
+    c.innerHTML = '<i class="dot"></i><span></span><small></small>';
+    c.children[1].textContent = d.name; c.children[2].textContent = d.info;
+    c.addEventListener('click', () => { cur = i; syncUI(); drawStage(); });
+    chips.appendChild(c);
+    const r = document.createElement('div'); r.className = 'drow';
+    r.innerHTML = `<canvas id="dc-${i}" width="96" height="54"></canvas><span><strong></strong><small></small></span><button class="sw" role="switch" aria-checked="${d.on}"></button>`;
+    $('strong', r).textContent = d.name; $('small', r).textContent = d.info;
+    const sw = $('.sw', r); sw.setAttribute('aria-label', 'Grain on ' + d.name);
+    sw.addEventListener('click', () => { d.on = !d.on; sw.setAttribute('aria-checked', d.on); c.dataset.on = d.on; paintTile(i); scheduleSave(); });
+    list.appendChild(r); paintTile(i);
   });
 }
 
@@ -401,14 +413,32 @@ function buildPresets() {
   const box = $('#presets'); box.innerHTML = '';
   PRESETS.forEach(p => {
     const b = document.createElement('button'); b.className = 'pre'; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<canvas width="140" height="48"></canvas><span>${p.name}</span>`;
-    const cv = $('canvas', b); paintBase(cv, 140, 48, 6);
-    const n = noiseCanvas(140, 48, { ...BASE, ...p.v }), x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, 140, 48);
+    b.innerHTML = `<canvas width="160" height="30"></canvas><span>${p.name}</span>`;
+    const cv = $('canvas', b); paintBase(cv, 160, 30, 6);
+    const n = noiseCanvas(160, 30, { ...BASE, ...p.v }), x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(n, 0, 0, 160, 30);
     b.addEventListener('click', () => { Object.assign(S(), p.v); syncUI(); drawStage(); paintTile(cur); b.setAttribute('aria-pressed', 'true'); scheduleSave(); });
     box.appendChild(b);
   });
-  const add = document.createElement('button'); add.className = 'pre add'; add.textContent = 'Save current'; box.appendChild(add);
 }
+
+/* ---------- Tabs ---------- */
+const tabBtns = [...document.querySelectorAll('.tabs button')];
+function showTab(id) {
+  tabBtns.forEach(b => {
+    const on = b.dataset.p === id, p = $('#' + b.dataset.p);
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    p.setAttribute('aria-hidden', !on); p.inert = !on;
+  });
+  try { localStorage.setItem('emulsion-tab', id); } catch (e) {}
+}
+tabBtns.forEach((b, i) => {
+  b.addEventListener('click', () => showTab(b.dataset.p));
+  b.addEventListener('keydown', e => {
+    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+    if (to === null) return;
+    const n = tabBtns[(to + tabBtns.length) % tabBtns.length]; showTab(n.dataset.p); n.focus();
+  });
+});
 
 $('#applyall').addEventListener('click', () => { displays.forEach((d, i) => { if (i !== cur) { d.s = { ...S() }; paintTile(i); } }); scheduleSave(); });
 $('#master').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', on); $('#stage').style.opacity = on ? 1 : .5; scheduleSave(); });
@@ -418,8 +448,6 @@ document.querySelectorAll('[data-sys]').forEach(b => b.addEventListener('click',
   if (b.id === 'sys-capture') scheduleSave();
   if (b.id === 'sys-autostart' && T) { const ok = await T.invoke('set_autostart', { on }); if (!ok) b.setAttribute('aria-checked', !on); }
 }));
-document.querySelectorAll('.sw[id^="t-"]').forEach(() => {});
-
 
 /* ---------- Connection to the engine (only inside the Emulsion app) ---------- */
 /* The panel edits %APPDATA%\Emulsion\config.json; the engine reloads it within a second. */
@@ -468,7 +496,10 @@ async function connect() {
 
 (async () => {
   if (T) await connect();
-  buildRail(); buildPresets(); syncUI(); setSplit(50); drawStage();
+  buildDisplays(); buildPresets(); syncUI(); setSplit(50);
+  let tab = 'p-grain'; try { tab = localStorage.getItem('emulsion-tab') || tab; } catch (e) {}
+  showTab(['p-grain', 'p-colour', 'p-displays'].includes(tab) ? tab : 'p-grain');
+  drawStage();
 })();
 </script>
 </body>

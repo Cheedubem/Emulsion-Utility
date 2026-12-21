@@ -8,7 +8,7 @@
 
 use crate::config::{Config, Grain};
 use crate::noise::{self, Params, Rng};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
@@ -25,6 +25,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_POLL: usize = 100;
+const TIMER_HOLE: usize = 101;
 const HOTKEY_TOGGLE: i32 = 1;
 const CMD_TOGGLE: usize = 1;
 const CMD_SETTINGS: usize = 2;
@@ -48,10 +49,18 @@ struct Overlay {
     pad: i32,
     animated: bool,
     interval_ms: u32,
+    /// Top-left of the window on the virtual screen.
+    x: i32,
+    y: i32,
+    /// Area currently cut out for the Emulsion panel (left, top, right, bottom), window coordinates.
+    hole: Cell<Option<[i32; 4]>>,
 }
 
 impl Overlay {
     unsafe fn new(rect: RECT, g: &Grain, exclude_capture: bool, rng: &mut Rng) -> Option<Overlay> {
+        // Leave a 1 pixel strip uncovered on every edge. Windows needs the mouse to
+        // reach the true screen edge to reveal an auto-hide taskbar.
+        let rect = RECT { left: rect.left + 1, top: rect.top + 1, right: rect.right - 1, bottom: rect.bottom - 1 };
         let (w, h) = (rect.right - rect.left, rect.bottom - rect.top);
         // Spare bitmap margin the animation slides around in.
         let pad = if g.animated { ((g.size * 24.0) as i32).max(64) } else { 0 };
@@ -92,7 +101,7 @@ impl Overlay {
             // WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+). Ignored on older builds.
             SetWindowDisplayAffinity(hwnd, 0x11);
         }
-        let o = Overlay { hwnd, dc, bmp, old, w, h, pad, animated: g.animated, interval_ms: 1000 / g.fps.clamp(1, 60) };
+        let o = Overlay { hwnd, dc, bmp, old, w, h, pad, animated: g.animated, interval_ms: 1000 / g.fps.clamp(1, 60), x: rect.left, y: rect.top, hole: Cell::new(None) };
         o.present(pad, pad);
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         Some(o)
@@ -104,6 +113,32 @@ impl Overlay {
         let size = SIZE { cx: self.w, cy: self.h };
         let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: 1 };
         UpdateLayeredWindow(self.hwnd, null_mut(), null(), &size, self.dc, &src, 0, &blend, ULW_ALPHA);
+    }
+
+    /// Cuts the Emulsion panel window out of the grain so its preview stays clean.
+    /// `panel` is the panel's rectangle on the screen, or None when it is closed.
+    unsafe fn set_hole(&self, panel: Option<RECT>) {
+        let local = panel.and_then(|r| {
+            let (l, t) = ((r.left - self.x).max(0), (r.top - self.y).max(0));
+            let (rr, b) = ((r.right - self.x).min(self.w), (r.bottom - self.y).min(self.h));
+            if rr > l && b > t { Some([l, t, rr, b]) } else { None }
+        });
+        if local == self.hole.get() {
+            return; // nothing moved
+        }
+        self.hole.set(local);
+        match local {
+            None => {
+                SetWindowRgn(self.hwnd, null_mut(), 1);
+            }
+            Some([l, t, r, b]) => {
+                let full = CreateRectRgn(0, 0, self.w, self.h);
+                let cut = CreateRectRgn(l, t, r, b);
+                CombineRgn(full, full, cut, RGN_DIFF);
+                DeleteObject(cut);
+                SetWindowRgn(self.hwnd, full, 1); // Windows owns `full` from here
+            }
+        }
     }
 
     unsafe fn jump(&self, rng: &mut Rng) {
@@ -168,7 +203,28 @@ fn stamp() -> Option<SystemTime> {
     std::fs::metadata(Config::path()).and_then(|m| m.modified()).ok()
 }
 
+/// Where the Emulsion panel window is, if it is open and not minimised.
+unsafe fn panel_rect() -> Option<RECT> {
+    let title = wide("Emulsion");
+    let hwnd = FindWindowW(null(), title.as_ptr());
+    if hwnd.is_null() || IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 {
+        return None;
+    }
+    let mut r: RECT = zeroed();
+    if GetWindowRect(hwnd, &mut r) == 0 {
+        return None;
+    }
+    Some(r)
+}
+
 impl App {
+    unsafe fn update_holes(&self) {
+        let p = panel_rect();
+        for o in &self.overlays {
+            o.set_hole(p);
+        }
+    }
+
     /// Tears down all overlays and builds them again from the current config.
     unsafe fn rebuild(&mut self) {
         for i in 0..self.overlays.len() {
@@ -218,7 +274,12 @@ unsafe fn tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
     nid.uID = 1;
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid.uCallbackMessage = WM_TRAY;
-    nid.hIcon = LoadIconW(null_mut(), IDI_APPLICATION);
+    // The drop icon embedded in this exe (resource 1), at the tray's small size.
+    let mut icon = LoadImageW(GetModuleHandleW(null()), 1usize as *const u16, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR) as HICON;
+    if icon.is_null() {
+        icon = LoadIconW(null_mut(), IDI_APPLICATION);
+    }
+    nid.hIcon = icon;
     for (i, c) in "Emulsion".encode_utf16().enumerate() {
         nid.szTip[i] = c;
     }
@@ -275,6 +336,8 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_TIMER => {
             if wp == TIMER_POLL {
                 with_app(|a| a.reload_if_changed());
+            } else if wp == TIMER_HOLE {
+                with_app(|a| a.update_holes());
             } else {
                 with_app(|a| {
                     if let Some(o) = a.overlays.get(wp - 1) {
@@ -360,6 +423,7 @@ pub fn run() {
         Shell_NotifyIconW(NIM_ADD, &nid);
         RegisterHotKey(main, HOTKEY_TOGGLE, MOD_ALT | MOD_NOREPEAT, 0x47); // Alt+G
         SetTimer(main, TIMER_POLL, 1000, None);
+        SetTimer(main, TIMER_HOLE, 80, None);
 
         let mut msg: MSG = zeroed();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
